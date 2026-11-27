@@ -1,0 +1,20 @@
+# Archivos temporales de Python
+__pycache__/
+*.py[cod]
+
+# Entornos virtuales
+.venv/
+venv/
+
+# Variables de entorno
+.env
+.env.*
+
+# Archivos generados
+despliegue/
+reportes-seguridad/
+.scannerwork/
+
+# Configuraciones de editores
+.vscode/
+.idea/
