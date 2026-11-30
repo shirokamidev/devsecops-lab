@@ -252,6 +252,126 @@ El laboratorio contempla las siguientes líneas de trabajo:
 Las herramientas y funcionalidades adicionales serán
 incorporadas progresivamente durante el desarrollo.
 
+## Automatización de pruebas de seguridad
+
+El laboratorio incorpora análisis estático del código fuente,
+análisis de dependencias y pruebas dinámicas de seguridad
+mediante un pipeline declarativo de Jenkins.
+
+### Aplicación web de prueba
+
+La aplicación Flask contiene una vulnerabilidad XSS reflejada
+intencionalmente incorporada para fines académicos.
+
+> **Advertencia:** esta aplicación está destinada exclusivamente
+> a entornos de laboratorio controlados. No debe desplegarse
+> como servicio público ni utilizarse en producción.
+
+### Herramientas de seguridad
+
+| Herramienta | Tipo | Propósito |
+| --- | --- | --- |
+| SonarQube | SAST | Análisis estático del código fuente. |
+| OWASP Dependency-Check | SCA | Identificación de vulnerabilidades en dependencias. |
+| OWASP ZAP | DAST | Análisis dinámico de la aplicación web. |
+
+### Arquitectura de seguridad
+
+```mermaid
+flowchart TD
+    A[GitHub] --> B[Jenkins]
+
+    B --> C[Build]
+    C --> D[Test]
+    D --> E[Analyze]
+    E --> F[Security Test]
+    F --> G[Deploy]
+
+    E --> H[SonarQube]
+    F --> I[Dependency-Check]
+    F --> J[OWASP ZAP]
+    J --> K[Flask]
+
+    I --> L[Reportes de seguridad]
+    J --> L
+```
+
+### Instalación de dependencias
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-lock.txt
+```
+
+### Ejecución local de Flask
+
+```bash
+python app.py
+```
+
+La aplicación utiliza la siguiente dirección local:
+
+http://127.0.0.1:5000/hello?name=TEST
+
+### Pruebas unitarias
+
+```bash
+python -m unittest discover -v
+```
+
+### Pipeline DevSecOps
+
+| Etapa | Responsabilidad |
+| --- | --- |
+| Build | Instalación de dependencias y verificación de sintaxis. |
+| Test | Ejecución automatizada de pruebas unitarias. |
+| Analyze | Análisis estático mediante SonarQube. |
+| Security Test | Análisis de dependencias y seguridad dinámica. |
+| Deploy | Validación del despliegue de prueba. |
+
+### Servicios del laboratorio
+
+| Servicio | Dirección |
+| --- | --- |
+| Jenkins | http://127.0.0.1:8080 |
+| SonarQube | http://127.0.0.1:9000 |
+| OWASP ZAP | http://zap:8090 (red Docker interna) |
+| Flask | http://127.0.0.1:5000 (prueba local) |
+
+### Credenciales
+
+Las credenciales necesarias para el pipeline se administran
+mediante Jenkins Credentials.
+
+- `sonarqube-token`
+- `nvd-api-key`
+- `zap-api-key`
+
+Los valores de estas credenciales no forman parte del repositorio.
+
+### Reportes de seguridad
+
+Los reportes generados durante la ejecución del pipeline
+se almacenan como artefactos de Jenkins.
+
+```text
+reportes-seguridad/
+├── dependency-check-report.html
+├── dependency-check-report.xml
+├── flask.log
+├── zap-report.html
+└── zap-report.json
+```
+
+### Rama de pruebas de seguridad
+
+La rama `feature/security-testing` contiene la implementación
+del laboratorio de análisis automatizado de seguridad.
+
+La aplicación vulnerable se mantiene separada de las versiones
+estables hasta que se apliquen las mejoras de seguridad.
+
 ## Contexto académico
 
 - **Institución:** Duoc UC
