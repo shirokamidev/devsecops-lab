@@ -1,18 +1,25 @@
 # Archivos temporales de Python
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Entornos virtuales
 .venv/
 venv/
 
-# Variables de entorno
+# Variables de entorno y credenciales
 .env
 .env.*
+*.pem
+*.key
 
-# Archivos generados
+# Archivos generados por el pipeline
 despliegue/
 reportes-seguridad/
+
+# Archivos generados por SonarScanner
 .scannerwork/
 
 # Configuraciones de editores
