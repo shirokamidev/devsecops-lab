@@ -1,0 +1,68 @@
+x-logging: &logging
+    driver: json-file
+    options:
+        max-size: "10m"
+        max-file: "2"
+
+services:
+    prometheus:
+        image: prom/prometheus:v3.5.0
+        container_name: prometheus
+        restart: unless-stopped
+        mem_limit: 512m
+
+        ports:
+            - "127.0.0.1:9090:9090"
+
+        volumes:
+            - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+            - prometheus_data:/prometheus
+
+        command:
+            - "--config.file=/etc/prometheus/prometheus.yml"
+            - "--storage.tsdb.path=/prometheus"
+            - "--storage.tsdb.retention.time=2d"
+            - "--storage.tsdb.retention.size=256MB"
+
+        logging: *logging
+
+    grafana:
+        image: grafana/grafana:12.1.0
+        container_name: grafana
+        restart: unless-stopped
+        mem_limit: 512m
+
+        ports:
+            - "127.0.0.1:3000:3000"
+
+        volumes:
+            - grafana_data:/var/lib/grafana
+
+        logging: *logging
+
+    flask-app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+
+        image: devsecops-flask-monitoring:local
+        container_name: flask-app
+        restart: unless-stopped
+        mem_limit: 256m
+
+        ports:
+            - "127.0.0.1:5000:5000"
+
+        environment:
+            LOGSTASH_URL: http://logstash:5000
+
+        logging: *logging
+
+volumes:
+    prometheus_data:
+    grafana_data:
+
+networks:
+    default:
+        external: true
+        name: red-monitorizacion
