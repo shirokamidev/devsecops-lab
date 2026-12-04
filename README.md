@@ -198,6 +198,8 @@ a un entorno de producción.
 | `main` | Versiones estables y verificadas. |
 | `develop` | Integración de funcionalidades. |
 | `feature/pipeline-ci-cd` | Desarrollo y validación del pipeline CI/CD. |
+| `feature/security-testing` | Laboratorio de pruebas automatizadas de seguridad. |
+| `feature/monitoring` | Implementación y validación del entorno de monitorización. |
 
 Las funcionalidades se desarrollan en ramas independientes
 y se integran en `develop` después de su validación.
@@ -242,15 +244,193 @@ tipo(scope): mensaje descriptivo
 
 ## Estado del proyecto
 
-El laboratorio contempla las siguientes líneas de trabajo:
+El proyecto contempla tres líneas de trabajo:
 
 - Integración continua y despliegue automatizado.
-- Pruebas automatizadas de seguridad.
-- Análisis de código y dependencias.
-- Monitorización del entorno.
+- Análisis automatizado de seguridad en un laboratorio
+  independiente.
+- Monitorización de aplicaciones y centralización
+  de registros.
 
-Las herramientas y funcionalidades adicionales serán
-incorporadas progresivamente durante el desarrollo.
+La rama `main` conserva las implementaciones estables.
+
+El laboratorio de seguridad con vulnerabilidades
+intencionales permanece en `feature/security-testing`.
+
+## Monitorización del entorno
+
+El laboratorio incorpora herramientas de monitorización
+orientadas a la recopilación de métricas, visualización
+de indicadores y centralización de registros de actividad.
+
+La implementación se encuentra en el directorio
+`monitorizacion/` y utiliza un servicio Flask independiente.
+
+### Arquitectura de monitorización
+
+```mermaid
+flowchart TD
+    A[Solicitudes HTTP] --> B[Flask]
+
+    B -->|Logs JSON| C[Logstash]
+    C --> D[Elasticsearch]
+    D --> E[Kibana]
+
+    F[Prometheus] -->|Scraping de metricas| B
+    G[Grafana] -->|Consultas PromQL| F
+```
+
+### Tecnologías de monitorización
+
+| Herramienta | Propósito |
+| --- | --- |
+| Flask | Servicio instrumentado de ejemplo. |
+| Prometheus Client | Generación de métricas de aplicación. |
+| Prometheus | Recopilación y almacenamiento de métricas. |
+| Grafana | Visualización mediante dashboards. |
+| Elasticsearch | Indexación y almacenamiento de registros. |
+| Logstash | Recepción y procesamiento de registros JSON. |
+| Kibana | Consulta y visualización de registros. |
+| Docker Compose | Administración de los contenedores. |
+
+### Estructura del directorio
+
+```text
+monitorizacion/
+├── .dockerignore
+├── Dockerfile
+├── app.py
+├── docker-compose.yml
+├── docker-compose-elk.yml
+├── logstash.conf
+├── prometheus.yml
+├── requirements.txt
+└── test_app.py
+```
+
+### Preparación del entorno
+
+```bash
+cd monitorizacion
+sudo docker network create red-monitorizacion
+```
+
+La red debe crearse únicamente si no existe previamente.
+
+### Construcción de la aplicación
+
+```bash
+sudo docker build \
+    -t devsecops-flask-monitoring:local .
+```
+
+### Ejecución de pruebas unitarias
+
+```bash
+sudo docker run --rm \
+    devsecops-flask-monitoring:local \
+    python -m unittest discover -v
+```
+
+### Iniciar el entorno de métricas
+
+```bash
+sudo docker compose \
+    -p devsecops-monitoring \
+    up -d --build
+```
+
+### Iniciar ELK Stack
+
+```bash
+sudo docker compose \
+    -p devsecops-elk \
+    -f docker-compose-elk.yml \
+    up -d
+```
+
+### Servicios y accesos
+
+| Servicio | Dirección |
+| --- | --- |
+| Flask | http://127.0.0.1:5000 |
+| Prometheus | http://127.0.0.1:9090 |
+| Grafana | http://127.0.0.1:3000 |
+| Elasticsearch | http://127.0.0.1:9200 |
+| Kibana | http://127.0.0.1:5601 |
+| Logstash | http://logstash:5000 |
+
+Logstash se encuentra disponible exclusivamente dentro
+de la red Docker del laboratorio.
+
+### Endpoints de la aplicación
+
+| Endpoint | Descripción |
+| --- | --- |
+| `/` | Página de bienvenida. |
+| `/hello` | Saludo personalizado. |
+| `/health` | Comprobación de disponibilidad. |
+| `/metrics` | Exposición de métricas para Prometheus. |
+
+### Indicadores de monitorización
+
+El dashboard de Grafana incorpora indicadores relacionados
+con la disponibilidad y el comportamiento del servicio.
+
+- Disponibilidad de Flask.
+- Cantidad total de solicitudes HTTP.
+- Solicitudes HTTP por segundo.
+- Tiempo medio de procesamiento.
+
+### Centralización de registros
+
+Flask genera registros estructurados en formato JSON.
+
+Los registros son enviados a Logstash mediante HTTP
+y almacenados en el índice `flask-app-logs`
+de Elasticsearch.
+
+Kibana permite consultar los registros, aplicar filtros
+por códigos HTTP y visualizar su distribución temporal.
+
+### Administración de recursos
+
+El entorno contempla límites de memoria por contenedor,
+rotación de registros Docker y retención limitada de
+métricas de Prometheus.
+
+Los volúmenes Docker permiten conservar los datos
+y la configuración de los servicios.
+
+### Seguridad del entorno
+
+- Acceso a los servicios mediante localhost.
+- Comunicación interna mediante una red Docker.
+- Ejecución de Flask con un usuario no privilegiado.
+- Desactivación del modo de depuración de Flask.
+- Exclusión de credenciales del repositorio.
+- Limitación de la información registrada.
+
+> Este entorno corresponde a un laboratorio académico.
+> Elasticsearch utiliza una configuración local sin
+> autenticación que no debe exponerse públicamente
+> ni utilizarse en producción.
+
+### Detener los servicios
+
+```bash
+sudo docker compose \
+    -p devsecops-elk \
+    -f docker-compose-elk.yml \
+    stop
+
+sudo docker compose \
+    -p devsecops-monitoring \
+    stop
+```
+
+Los contenedores y volúmenes se conservan para
+su utilización posterior.
 
 ## Contexto académico
 
